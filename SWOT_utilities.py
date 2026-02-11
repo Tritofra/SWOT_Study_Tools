@@ -664,28 +664,39 @@ class SwotUtilities:
     
     def compute_vorticity_DUACS(self, DUACS_path='/home2/previsao_operacional/AVISO_MAPS/',
                                 localbox_duacs=None, normalize_f=False):
+        '''
+        Computes the vorticity field for the assiciated DUACS file, over the given local_box
+        '''
+        # Finds the DUACS file and limits it to the localbox
         ds_duacs = xr.open_dataset(self.find_DUACS_file(DUACS_path))
         ds_duacs = self.subset_ds(ds_duacs.isel(time=0, nv=0), localbox=localbox_duacs)
+        # Gets the coordinates and velocities
         lon = ds_duacs['longitude']
         lat = ds_duacs['latitude']
         ugos = ds_duacs['ugos'].values
         vgos = ds_duacs['vgos'].values
+        # Gets the grid spacing to prepare for derivatives
         dy = np.zeros((vgos.shape[0]-1, vgos.shape[1]-1))
         for i in range(dy.shape[1]):
             dy[:, i] = (ds_duacs['latitude'].values[1:] - ds_duacs['latitude'].values[:-1]) * 111189
         dx = np.ones(ugos.shape)
         dx = (ds_duacs['longitude'].values[1:] - ds_duacs['longitude'].values[:-1])
         dx = np.outer(np.cos(ds_duacs['latitude'].values[:-1]*np.pi/180) * 111189, dx)
+        # Derivates the velocity to then compute the vorticity 
         dudy = (ugos[1:, :-1] - ugos[:-1, :-1])/dy
         dvdx = (vgos[:-1, 1:] - vgos[:-1, :-1])/dx
         vorticity = dudy + dvdx
         if normalize_f:
+            # Normalizes the vorticity with the Coriolis parameter
             f = np.mean(self.get_f_point(lat=lat.values))            
             vorticity = vorticity/f
         return lon, lat, vorticity
     
     def compute_vorticity_HYCOM(self, GOM_path='/montaque/work/anacarinelara/GOM/GOMb0.01/2023/',
                                 localbox_hycom=None, normalize_f=False):
+        '''
+        Exactly the same as compute_vorticity_DUACS, but with HYCOM files
+        '''
         ds_hycom = xr.open_dataset(self.find_GOM_file(GOM_path, variable='velocity'))
         ds_hycom = self.subset_ds(ds_hycom.isel(MT=0, Depth=0), localbox=localbox_hycom, data_type='HYCOM')
         lon = ds_hycom['Longitude']
@@ -708,18 +719,48 @@ class SwotUtilities:
     
     def butter_filter(self, x, serie, cutoff=1/10000, dl=1/2000, order=5, plot_series=False,
                       plot_specter=False):
-        serie = self.regularize_serie(serie)
+        '''
+        Applies a 2 ways butterworth filter to a serie, with the option to plot 
+        the specter of the serie.
+
+        Parameters
+        ----------
+        x : array
+            DESCRIPTION.
+        serie : array
+            DESCRIPTION.
+        cutoff : float, optional
+            Cutoff frequency for the filter. The default is 1/10000.
+        dl : float, optional
+            frequency spacing between the serie points. The default is 1/2000.
+        order : int, optional
+            order of the filter. The default is 5.
+        plot_series : bool, optional
+            Plots or not the serie. The default is False.
+        plot_specter : bool, optional
+            Plots or not the specter of the serie. The default is False.
+
+        Returns
+        -------
+        serie_f : array
+            filtered serie.
+
+        '''
+        serie = self.regularize_serie(serie) # Remove the NaNs with linear interpolation
         nyquist = 0.5 * dl
         normal_cutoff = cutoff / nyquist
+        # Applies the filter
         sos = butter(order, normal_cutoff, btype='low', analog=False, output='sos')
         serie_f = sosfiltfilt(sos, serie)
         if plot_series:
+            # Plots the serie before and after the filter
             plt.plot(x, serie, label='Before filter')
             plt.plot(x, serie_f, label='After filter')
             plt.grid()
             plt.legend()
             plt.show()
         if plot_specter:
+            # Plots the specters of the filtered and unfiltered series
             spec0 = PSD(serie, len(serie), dt=1/dl, win=0.15, smo=5, ci=95)
             fff0, specter0, _ = spec0.specs()
             spec1 = PSD(serie_f, len(serie_f), dt=1/dl, win=0.15, smo=5, ci=95)
