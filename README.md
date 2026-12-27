@@ -12,7 +12,7 @@ This repository contains python scripts designed as tools for the study of SWOT 
 With k the wavenumber, dl the signal s period, and the hat indicates the Fourier transform.  
 \
 \
-'SWOT\_utilities.py' contains the SwotUtilities class. It has lots of different methods to extract data from the .nc files, link them with existing DUACS and HYCOM files if given the right path. While focusing on a given region, it facilitates the access to the metadata, the different variables and has some methods to do computations with thoses. It is for example possible to display a map of a specific region, compute vorticity or even extract a spacial serie and compute its energy specter with the PSD class.  
+'SWOT\_utilities.py' contains the SwotUtilities class. It contains different methods of data extraction from SWOT .nc files, and also methods to link them with existing DUACS and HYCOM files if given the right path. While focusing on a given region, it facilitates the access to the data and metadada and allows some computations and data treatment. It is for example possible to display a map of a specific region, compute vorticity or even extract a spacial serie and compute its energy specter with the PSD class.  
 \
 \
 'esqg\_rewrite.py' is a re-written version of an original implementation of effective Surface Quasi Geostrophy theory by *Elisa Carli, Lia Siegelman, Patrice KLEIN, April 2025*. It contains the class SshFielComputations, that gives various tools to calibrate the model, and apply it with SWOT files.  
